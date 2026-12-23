@@ -1,20 +1,63 @@
 # Governed Order Exception Workflow: Reference Architecture
 
-> A deterministic, governed workflow that resolves order exceptions in an ERP. Read-only handler functions propose actions, a policy gate decides, people approve where the policy requires it, and every step is audited and can be reversed.
-> **No multi-agent supervisor, on purpose:** one workflow with modular handlers is cheaper, faster, and easier to govern and evaluate for this problem ([ADR-0006](docs/adr/0006-governed-workflow-over-multi-agent.md)).
-> Runs offline with no API keys. Built on the public DataCo Smart Supply Chain schema.
+[![CI](https://github.com/padmanpisupati/order-exception-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/padmanpisupati/order-exception-agents/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+
+> **Enterprise Agentic ERP Reference Suite:**
+> **1. Order Exceptions** ·
+> [2. Eval & Regression Gate](https://github.com/padmanpisupati/order-exception-eval-harness) ·
+> [3. Governance Control Plane](https://github.com/padmanpisupati/agentic-governance-control-plane) ·
+> [4. Risk-Aware ATP Promising](https://github.com/padmanpisupati/demand-aware-order-promising) ·
+> [5. Pricing & Margin Protection](https://github.com/padmanpisupati/pricing-exception-margin-protection)
+
+> **Executive Takeaway (For CIOs, VPs of Supply Chain & AI Transformation Leaders):**
+> The hardest challenge in Order-to-Cash AI is not building a clever agent—it is acting on the ERP
+> system of record without sacrificing financial control. This reference architecture demonstrates
+> disciplined enterprise AI engineering: deliberately simplifying from a v0.1 multi-agent supervisor
+> into a v0.2 deterministic governed workflow ([ADR-0006](docs/adr/0006-governed-workflow-over-multi-agent.md))
+> to achieve identical decision outcomes with zero routing drift, lower inference cost, and
+> auditor-ready replayability.
+
+> Runs offline with no API keys. Built on synthetic data faithful to the public DataCo Smart Supply Chain schema.
 
 ## The problem (30 seconds)
 In order-to-cash, a small share of order lines absorbs most of the manual effort: credit holds, stock shortfalls, at-risk deliveries, and pricing that doesn't match policy. These lines wait in shared queues, get worked inconsistently, and leak margin and revenue. The hard part isn't clever automation. It's **acting on the system of record without losing financial control.**
 
-## Why a workflow, not agents
-Most exceptions on an order line share the same context: one order, a few ERP lookups. Routing them through a supervisor and specialist agents adds model calls, hand-offs, and failure modes (bad routing, loops, disagreement) without better decisions. A fixed workflow gives the **same path and the same writes for the same input**, which is what auditors and regression evals need. ADR-0006 also lists the specific triggers (divergent context, open-ended planning, joint optimization, separate ownership, a measured eval gap) that would justify multi-agent later, and it would still sit inside the same policy gate.
+## From Multi-Agent v0.1 to Governed Workflow v0.2: Architectural Maturity in Practice
+This repository started in **v0.1** as a supervisor + specialist multi-agent graph ([ADR-0001](docs/adr/0001-supervisor-graph-orchestration.md)) and was deliberately refactored in **v0.2** into a deterministic governed workflow ([ADR-0006](docs/adr/0006-governed-workflow-over-multi-agent.md)). Both versions produce **identical ERP outcomes** across the benchmark—proving a core enterprise AI principle: **default to governed workflows; adopt multi-agent orchestration only when empirical evals justify the complexity.**
+
+Most exceptions on an order line share the same context: one order and a few ERP lookups. Routing them through a supervisor and specialist agents adds model calls, hand-offs, and failure modes (bad routing, loops, disagreement) without better decisions. A fixed workflow gives the **same path and the same writes for the same input**, which is what auditors and regression evals require. ADR-0006 also specifies the exact triggers (divergent context, open-ended planning, joint optimization, separate ownership, a measured eval gap) that justify multi-agent later—still inside the same policy gate.
 
 | Choice | Effect |
 |---|---|
 | Static handler dispatch, not an LLM router | Zero routing errors; at most one optional model call per case instead of one per agent plus the router |
 | Deterministic control flow | Audit replay and eval baselines are reproducible by construction |
 | One write path behind the policy gate | One place to review, test, and certify |
+
+## Architecture at a glance
+
+![Governed Order Exception Workflow Architecture](docs/assets/architecture.svg)
+
+<details>
+<summary>Mermaid diagram source</summary>
+
+```mermaid
+flowchart LR
+  IN[Intake and detect] --> NX{Next exception<br/>priority order}
+  NX -- one --> HD[Handler function<br/>credit / inventory / late / pricing / fraud]
+  HD --> PG[Policy gate]
+  PG -- allow --> EX[ERP write]
+  PG -- approval --> H[Human review] -- approved --> EX
+  PG -- deny / escalate --> ES[Escalate]
+  EX & ES & H --> NX
+  NX -- none left --> END[Close case]
+  IN & PG & H & EX -. hash-chained .-> AUD[(Audit log)]
+```
+
+</details>
+
+More detail: [component](docs/diagrams/component.md) · [sequence](docs/diagrams/sequence.md) · [state machine with HITL](docs/diagrams/state.md)
 
 ## What the workflow does
 Exceptions run in priority order: fraud > credit > pricing > inventory > logistics.
@@ -37,25 +80,9 @@ No results are claimed here. The demo runs on **synthetic** data. In a deploymen
 | Margin protection | Pricing leakage blocked (corrected − booked) | Pricing handler proposals plus approvals |
 | Risk and control | Unauthorized writes (target: 0); policy-violation attempts; approval override rate; audit chain integrity | Policy and audit events |
 | Trust and adoption | Approver acceptance rate per rule → evidence to widen the autonomy envelope | HITL events |
-
 | Run cost and speed | Model calls per case; p95 latency per case. The workflow design keeps both low and predictable | Trace and audit timestamps |
 
 The demo already outputs the instrumentation for these KPIs (`out/summary.json`, `out/audit.jsonl`).
-
-## Architecture at a glance
-```mermaid
-flowchart LR
-  IN[Intake and detect] --> NX{Next exception<br/>priority order}
-  NX -- one --> HD[Handler function<br/>credit / inventory / late / pricing / fraud]
-  HD --> PG[Policy gate]
-  PG -- allow --> EX[ERP write]
-  PG -- approval --> H[Human review] -- approved --> EX
-  PG -- deny / escalate --> ES[Escalate]
-  EX & ES & H --> NX
-  NX -- none left --> END[Close case]
-  IN & PG & H & EX -. hash-chained .-> AUD[(Audit log)]
-```
-More detail: [component](docs/diagrams/component.md) · [sequence](docs/diagrams/sequence.md) · [state machine with HITL](docs/diagrams/state.md)
 
 ## Components
 - **Intake and detector** (`handlers.detect_exceptions`) classifies an open order line into a priority-ordered list of exception types.
@@ -84,21 +111,26 @@ PYTHONPATH=src .venv/bin/python -m pytest -q                 # 21 checks: policy
 ```
 To use the real DataCo file instead of the synthetic sample, see [docs/data.md](docs/data.md).
 
-## Version note
-v0.2 replaced the v0.1 supervisor/specialist agents with this workflow. The eval harness ([order-exception-eval-harness](https://github.com/padmanpisupati/order-exception-eval-harness)) vendors and pins the **earlier v0.1 version at commit `68e5e44`**. Its scores still apply because the demo outcomes are identical, but its vendored code uses the old agent naming.
+## Evaluation & version note
+v0.2 replaced the v0.1 supervisor/specialist agents with this workflow. The eval harness ([order-exception-eval-harness](https://github.com/padmanpisupati/order-exception-eval-harness)) pins v0.1 at commit `68e5e44` for reproducible regression baselines and also supports evaluating v0.2 side-by-side (`scripts/compare_v01_vs_v02.py`) over the exact same 229-case frozen golden set.
 
 ## Data
 Source: **DataCo Smart Supply Chain for Big Data Analysis**, Kaggle, [`shashwatwork/dataco-smart-supply-chain-for-big-data-analysis`](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis). The committed sample is **synthetic** and follows the dataset's schema. Credit and stock figures are simulated. Details are in [docs/data.md](docs/data.md).
 
 ## Production readiness: what's here vs. what's next
-✅ Deterministic workflow · typed contracts · policy-as-code with rule ids · write whitelist in the adapter · HITL routing · tamper-evident audit · rollback hook · engine-parity and determinism tests · deterministic CI
-⏭ Durable checkpointing for async approvals · OpenTelemetry traces · real ERP adapters (OData/BAPI/REST) · parallel read-only context steps for slow lookups · see the eval harness (package 2) and the governance control plane (package 3)
+- **Built:** Deterministic workflow · typed contracts · policy-as-code with rule ids · write whitelist in the adapter · HITL routing · tamper-evident audit · rollback hook · engine-parity and determinism tests · automated GitHub Actions CI.
+- **Next:** Durable checkpointing for async approvals · OpenTelemetry traces · real ERP adapters (OData/BAPI/REST) · parallel read-only context steps for slow lookups · see the eval harness (Package 2) and the governance control plane (Package 3).
 
 ## Repository layout
 ```
 src/oea/   models · data · erp · handlers · policy · hitl · audit · llm · graph · demo
 tests/     pytest suite
-docs/      adr/ · diagrams/ · data.md
+docs/      adr/ · assets/architecture.svg · diagrams/ · data.md
 data/      sample/ (synthetic) · raw/ (gitignored, real Kaggle file)
 scripts/   generate_sample.py
 ```
+
+## License & Disclaimer
+MIT licensed. See [LICENSE](LICENSE).
+
+*Disclaimer: Independent personal reference architecture built exclusively on synthetic and public-schema data. Views and implementations are solely those of the author and do not represent any current or former employer or client.*

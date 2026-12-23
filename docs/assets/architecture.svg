@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 390" role="img" aria-label="Governed Order Exception Workflow Architecture">
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .panel { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 12; }
+      .box { fill: #0f172a; stroke: #475569; stroke-width: 1.25; rx: 8; }
+      .accent { fill: #172554; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+      .guard { fill: #052e16; stroke: #22c55e; stroke-width: 1.5; rx: 8; }
+      .warn { fill: #451a03; stroke: #f59e0b; stroke-width: 1.5; rx: 8; }
+      .sor { fill: #2e1065; stroke: #a855f7; stroke-width: 1.5; rx: 8; }
+      .title { font: 700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #f8fafc; }
+      .subtitle { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #94a3b8; }
+      .sec { font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #60a5fa; letter-spacing: 0.08em; }
+      .h { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #f1f5f9; }
+      .p { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #cbd5e1; }
+      .line { stroke: #64748b; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .line-green { stroke: #22c55e; stroke-width: 2; fill: none; marker-end: url(#arrow-green); }
+      .line-amber { stroke: #f59e0b; stroke-width: 1.8; fill: none; marker-end: url(#arrow-amber); }
+      .lbl { font: 600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #94a3b8; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+    </marker>
+  </defs>
+
+  <rect class="bg" width="980" height="390" rx="14" />
+  <text x="28" y="36" class="title">Governed Order Exception Workflow (O2C Reference Architecture — v0.2)</text>
+  <text x="28" y="56" class="subtitle">Deterministic priority cursor + read-only handlers (replaced v0.1 supervisor multi-agent via ADR-0006) · Single policy-gated ERP write path</text>
+
+  <!-- Step 1 -->
+  <rect class="panel" x="28" y="84" width="205" height="202" />
+  <text x="44" y="106" class="sec">1. INTAKE &amp; PRIORITY</text>
+  <rect class="accent" x="44" y="120" width="173" height="72" />
+  <text x="55" y="141" class="h">Detect Exceptions</text>
+  <text x="55" y="158" class="p">Fraud &gt; Credit &gt; Pricing</text>
+  <text x="55" y="173" class="p">&gt; Inventory &gt; Logistics</text>
+  <rect class="box" x="44" y="204" width="173" height="66" />
+  <text x="55" y="225" class="h">Deterministic Cursor</text>
+  <text x="55" y="242" class="p">Static dispatch table</text>
+  <text x="55" y="257" class="p">0 LLM routing errors</text>
+
+  <!-- Step 2 -->
+  <rect class="panel" x="263" y="84" width="205" height="202" />
+  <text x="279" y="106" class="sec">2. READ-ONLY HANDLERS</text>
+  <rect class="box" x="279" y="120" width="173" height="72" />
+  <text x="291" y="141" class="h">5 Domain Handlers</text>
+  <text x="291" y="158" class="p">Read ERP credit / ATP / list</text>
+  <text x="291" y="173" class="p">Return typed Proposal</text>
+  <rect class="box" x="279" y="204" width="173" height="66" />
+  <text x="291" y="225" class="h">Optional LLM Hook</text>
+  <text x="291" y="242" class="p">Rationale drafting only</text>
+  <text x="291" y="257" class="p">Never authorizes writes</text>
+
+  <!-- Step 3 -->
+  <rect class="panel" x="498" y="84" width="215" height="202" />
+  <text x="514" y="106" class="sec">3. POLICY GATE &amp; HITL</text>
+  <rect class="guard" x="514" y="120" width="183" height="72" />
+  <text x="526" y="141" class="h">Policy-as-Code Gate</text>
+  <text x="526" y="158" class="p">ALLOW / REQUIRE_APPROVAL</text>
+  <text x="526" y="173" class="p">/ DENY + versioned rule IDs</text>
+  <rect class="warn" x="514" y="204" width="183" height="66" />
+  <text x="526" y="225" class="h">Role-Based HITL</text>
+  <text x="526" y="242" class="p">Credit / Pricing / Ops lead</text>
+  <text x="526" y="257" class="p">Pricing always 4-eyes</text>
+
+  <!-- Step 4 -->
+  <rect class="panel" x="743" y="84" width="209" height="202" />
+  <text x="759" y="106" class="sec">4. ERP WRITE OR QUEUE</text>
+  <rect class="sor" x="759" y="120" width="177" height="72" />
+  <text x="771" y="141" class="h">Gated ERP Adapter</text>
+  <text x="771" y="158" class="p">Whitelisted write tools</text>
+  <text x="771" y="173" class="p">Before-snapshot rollback</text>
+  <rect class="box" x="759" y="204" width="177" height="66" />
+  <text x="771" y="225" class="h">Exception Desk</text>
+  <text x="771" y="242" class="p">Fraud / Policy-denied</text>
+  <text x="771" y="257" class="p">Human-only resolution</text>
+
+  <!-- Bottom Bar -->
+  <rect class="accent" x="28" y="308" width="924" height="58" />
+  <text x="46" y="333" class="h">Engine Parity &amp; Auditability: LangGraph StateGraph ↔ Dependency-Free MiniGraph</text>
+  <text x="46" y="352" class="p">Identical outcomes to v0.1 multi-agent (107 orders · 176 gated ERP writes · 0 unauthorized writes · SHA-256 hash-chained audit valid)</text>
+
+  <!-- Arrows -->
+  <path class="line" d="M 233 175 L 261 175" />
+  <path class="line" d="M 468 175 L 496 175" />
+  <path class="line-green" d="M 713 156 L 741 156" />
+  <text x="713" y="146" class="lbl">ALLOW</text>
+  <path class="line-amber" d="M 713 236 L 741 236" />
+  <text x="713" y="226" class="lbl">DENY</text>
+</svg>
